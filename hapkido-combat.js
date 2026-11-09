@@ -572,6 +572,7 @@ HapkidoApp.prototype.startCombatScoring = function() {
             this.finishCombat();
             return;
         }
+        if (nextRound < 1) return;
 
         this.activeCombat.currentRound = nextRound;
         this.resetTimer();

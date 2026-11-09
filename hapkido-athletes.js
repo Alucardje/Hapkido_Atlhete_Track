@@ -833,8 +833,8 @@ HapkidoApp.prototype.renderAthleteDashboard = function() {
             }
 
             // Global Score
-            const firstScore = allPhys[0].physicalDetails?.evalResults?.globalScore || 5.0;
-            const lastScore = allPhys[allPhys.length - 1].physicalDetails?.evalResults?.globalScore || 5.0;
+            const firstScore = allPhys[0].physicalDetails?.evalResults?.globalScore ?? 5.0;
+            const lastScore = allPhys[allPhys.length - 1].physicalDetails?.evalResults?.globalScore ?? 5.0;
             const scoreDiff = lastScore - firstScore;
             const scoreGood = scoreDiff >= 0;
 

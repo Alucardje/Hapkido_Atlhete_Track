@@ -28,6 +28,8 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 - Puntuación contra baremos específicos por edad/género/cinta
 - Generación de plan de entrenamiento personalizado según resultados
 - Reporte imprimible con nivel por dimensión física
+- **Guardado incremental:** solo atleta y fecha son obligatorios; las métricas se cargan a medida que se van midiendo, con panel de completitud de ficha
+- **Planilla individual por atleta:** ficha completa impresa para archivo físico
 
 ### Marcador de Combate
 - Tablero digital con puntaje en tiempo real (+1/+2/+3 puntos)
@@ -50,6 +52,10 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 - Gráficos de evolución: perfil físico (radar), Ruffier, fuerza, flexibilidad, resistencia, combate
 - Comparador Head-to-Head entre dos atletas con análisis táctico
 - Filtros por timeframe (3 meses, 6 meses, 1 año, todo)
+
+### Modos de Operación
+- **Modo Dojang (Club):** Vista simplificada para un solo club/dojang
+- **Modo Federación (Nacional):** Vista completa con asociaciones estatales y torneos nacionales
 
 ### Temporizador de Tatami
 - 4 modos: Combate Oficial, Tabata/HIIT, EMOM, Cronómetro
@@ -81,6 +87,8 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 
 ## Credenciales por Defecto (Beta)
 
+> **Nota:** Estas credenciales son para pruebas funcionales. En producción, cambiar todas las contraseñas inmediatamente.
+
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
 | `admin` | `123` | Administrador |
@@ -105,13 +113,13 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 
 ```
 .
-├── index.html              # SPA principal (2975 líneas)
+├── index.html              # SPA principal (2893 líneas)
 ├── app.js                  # Clase core: routing, RBAC, sidebar, dashboard
 ├── hapkido-data.js         # Capa de datos: carga, guardado, migración, seed
 ├── hapkido-auth.js         # Autenticación: login, CRUD usuarios, SHA-256
 ├── hapkido-athletes.js     # Gestión de atletas: CRUD, categorías, exportación
-├── hapkido-physical.js     # Evaluación física: métricas, baremos, reportes
-├── hapkido-combate.js      # Sistema de combate: marcador, rondas, penalizaciones
+├── hapkido-physical.js     # Evaluación física: métricas, baremos, reportes (2824 líneas)
+├── hapkido-combat.js       # Sistema de combate: marcador, rondas, penalizaciones
 ├── hapkido-exams.js        # Exámenes de cinta: checklist, puntuación, promoción
 ├── hapkido-schools.js      # Gestión de escuelas y asociaciones
 ├── hapkido-torneos.js      # Torneos: inscripción, llaves, resultados
@@ -119,7 +127,7 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 ├── hapkido-timer.js        # Temporizador de tatami (4 modos)
 ├── hapkido-sync.js         # Sincronización nube y transferencia P2P
 ├── hapkido-init.js         # Bootstrap: instanciación y Service Worker
-├── css/                    # Estilos (9 archivos temáticos: base, layout, components, combat, physical, roles-auth, dashboard-manual, history-torneos-timer, themes-analysis)
+├── css/                    # Estilos (9 archivos temáticos)
 ├── manifest.json           # Web App Manifest (PWA)
 ├── sw.js                   # Service Worker (caché offline)
 ├── vendor/                 # Dependencias vendored (Chart.js, FA, fuentes)
@@ -129,9 +137,11 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 │   ├── MANUAL_USUARIO.md   # Guía de uso para instructores y administradores
 │   ├── DEPLOY.md           # Guía de despliegue en hosting
 │   ├── API_SYNC.md         # Protocolo de sincronización nube y P2P
-│   ├── vocabulario/        # Vocabulario coreano del Hapkido
 │   ├── tecnicas/           # Imágenes de técnicas
 │   └── *.pdf, *.doc        # Reglamento y programa oficial
+├── Historico de cambios/   # Registro obligatorio de cambios (HARNESS §1.5)
+├── HARNESS.md              # Reglas de gobernanza y arquitectura
+├── TEST_MANUALES.md        # 14 flujos de prueba manual
 ├── LICENSE                 # Licencia MIT
 ├── CHANGELOG.md            # Historial de versiones
 └── CONTRIBUTING.md         # Guía para contribuidores
@@ -162,5 +172,7 @@ La aplicación funcionará 100% offline después de la primera carga.
 | [ARQUITECTURA.md](docs/ARQUITECTURA.md) | Documentación técnica: módulos, modelo de datos, RBAC, seguridad |
 | [DEPLOY.md](docs/DEPLOY.md) | Guía de despliegue en GitHub Pages y hosting estático |
 | [API_SYNC.md](docs/API_SYNC.md) | Protocolo de sincronización nube y transferencia P2P |
+| [HARNESS.md](HARNESS.md) | Reglas de gobernanza, arquitectura y flujo de desarrollo |
+| [TEST_MANUALES.md](TEST_MANUALES.md) | 14 flujos de prueba manual con casos PASS/FAIL |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Guía para contribuidores |
 | [CHANGELOG.md](CHANGELOG.md) | Historial de versiones |

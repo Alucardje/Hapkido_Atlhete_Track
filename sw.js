@@ -1,10 +1,10 @@
 /**
  * Service Worker: Hapkido Athlete Tracker PWA
- * Version: 20261016-02
+ * Version: 20261109-01
  * Strategy: Network-First for Application Code (Instant Updates), Cache-First for Static Assets (100% Offline Capable)
  */
 
-const CACHE_NAME = 'hapkido-tracker-v20261016-02';
+const CACHE_NAME = 'hapkido-tracker-v20261109-01';
 
 const CORE_ASSETS = [
   './',
@@ -120,7 +120,16 @@ self.addEventListener('fetch', event => {
           // Offline fallback
           return caches.match(event.request, { ignoreSearch: true }).then(cached => {
             if (cached) return cached;
-            if (event.request.mode === 'navigate') return caches.match('./index.html');
+            if (event.request.mode === 'navigate') {
+              return caches.match('./index.html').then(cachedIndex => {
+                if (cachedIndex) return cachedIndex;
+                return new Response('Sin conexión y sin caché. Abre la app cuando tengas internet.', {
+                  status: 503,
+                  headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+                });
+              });
+            }
+            return new Response('', { status: 504, statusText: 'Offline' });
           });
         })
     );

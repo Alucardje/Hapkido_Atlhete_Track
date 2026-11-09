@@ -587,9 +587,11 @@ class HapkidoApp {
             
             if (val1 && val2 && val3) {
                 const ruffier = ((val1 + val2 + val3) - 200) / 10;
-                document.getElementById('ruffier-index-val').textContent = ruffier.toFixed(1);
+                const idxEl = document.getElementById('ruffier-index-val');
+                if (idxEl) idxEl.textContent = ruffier.toFixed(1);
                 
                 const badge = document.getElementById('ruffier-level-badge');
+                if (!badge) return;
                 badge.className = 'badge';
                 
                 if (ruffier <= 0) {
@@ -794,7 +796,8 @@ class HapkidoApp {
                 question: 'Confirmación'
             };
             titleEl.textContent = title || defaultTitles[type] || 'Mensaje';
-            if (message && message.includes('<') && message.includes('>')) {
+            const htmlTagPattern = /<[a-z][^>]*>/i;
+            if (message && htmlTagPattern.test(message)) {
                 bodyEl.innerHTML = message;
             } else {
                 bodyEl.textContent = message;

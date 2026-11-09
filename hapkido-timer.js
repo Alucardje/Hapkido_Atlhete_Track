@@ -153,9 +153,10 @@ HapkidoApp.prototype.resetTatamiTimer = function() {
 
 HapkidoApp.prototype.skipToNextTimerPhase = function() {
     if (!this.timerState) this.initTatamiTimer();
+    const prevStatus = this.timerState.status;
     this.pauseTatamiTimer();
 
-    if (this.timerState.status === 'RESTING') {
+    if (prevStatus === 'RESTING') {
         this.timerState.currentRound++;
         this.timerState.remainingSeconds = this.timerState.workSeconds;
         this.timerState.status = 'IDLE';

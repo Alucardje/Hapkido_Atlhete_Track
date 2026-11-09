@@ -12,7 +12,7 @@ Cualquier modelo de lenguaje o programador humano que trabaje en este codigo deb
 ### 1.1. Programacion Organizada, Modular y Estructuradamente Limpia
 - **Separacion de Responsabilidades (SoC)**: Cada modulo JS extiende `HapkidoApp.prototype` y tiene una responsabilidad unica. No mezclar logica de distintos dominios en un solo archivo.
 - **Sin codigo espagueti ni duplicaciones**: Cada funcion debe tener un unico proposito claro, nombres descriptivos, y manejo de excepciones coherente.
-- **Legado monolitico - no agravar**: Los archivos grandes son `hapkido-physical.js` (2631 lineas), `index.html` (~3000 lineas) y la carpeta `css/` (9 archivos tematicos, antes styles.css monolito). NO anadir funcionalidad que los haga crecer innecesariamente. Si un cambio encaja en un modulo existente, usarlo. Si se necesitan muchas funciones nuevas, proponer extraerlas a un modulo nuevo. El markup nuevo (modales, paneles) debe inyectarse desde JS, no agregar bloques estaticos a index.html.
+- **Legado monolitico - no agravar**: Los archivos grandes son `hapkido-physical.js` (2824 lineas), `index.html` (2893 lineas) y la carpeta `css/` (9 archivos tematicos, antes styles.css monolito). NO anadir funcionalidad que los haga crecer innecesariamente. Si un cambio encaja en un modulo existente, usarlo. Si se necesitan muchas funciones nuevas, proponer extraerlas a un modulo nuevo. El markup nuevo (modales, paneles) debe inyectarse desde JS, no agregar bloques estaticos a index.html.
 - **Mantenibilidad**: Comentar puntos criticos (logica de negocio, algoritmos de baremos, migraciones de datos) y preferir funciones puras.
 
 ### 1.2. Evidenciar el Codigo Disponible Antes de Cualquier Cambio
@@ -49,7 +49,7 @@ Hapkido Athlete Tracker/
 ├── README.md                           # Documentacion principal
 ├── CHANGELOG.md                        # Historial de versiones
 ├── CONTRIBUTING.md                     # Guia para contribuidores
-├── index.html                          # Punto de entrada SPA (~3000 lineas)
+├── index.html                          # Punto de entrada SPA (2893 lineas)
 ├── css/                                # Sistema de diseno (9 archivos tematicos, orden de cascada fijo)
 │   ├── base.css                        # Variables, reset, tipografia
 │   ├── layout.css                      # Grid de app, header, sidebar
@@ -66,8 +66,8 @@ Hapkido Athlete Tracker/
 ├── hapkido-data.js                     # Capa de datos: carga, guardado, migracion, seed
 ├── hapkido-auth.js                     # Autenticacion: login, CRUD usuarios, SHA-256
 ├── hapkido-athletes.js                 # Gestion de atletas: CRUD, categorias, exportacion
-├── hapkido-physical.js                 # Evaluacion fisica: metricas, baremos, reportes (2631 lineas)
-├── hapkido-combate.js                  # Sistema de combate: marcador, rondas, penalizaciones
+├── hapkido-physical.js                 # Evaluacion fisica: metricas, baremos, reportes (2824 lineas)
+├── hapkido-combat.js                   # Sistema de combate: marcador, rondas, penalizaciones
 ├── hapkido-exams.js                    # Examenes de cinta: checklist, puntuacion, promocion
 ├── hapkido-schools.js                  # Gestion de escuelas y asociaciones
 ├── hapkido-torneos.js                  # Torneos: inscripcion, llaves, resultados
@@ -122,7 +122,7 @@ index.html (carga todos los <script>)
 | `hapkido-auth.js` | Login, sesiones, SHA-256, CRUD usuarios | `hapkido-data.js` |
 | `hapkido-athletes.js` | CRUD atletas, categorias edad/peso, CSV | `hapkido-data.js`, `app.js` |
 | `hapkido-physical.js` | Evaluacion fisica, baremos, scoring, reportes, graficos | `hapkido-athletes.js`, `app.js` |
-| `hapkido-combate.js` | Marcador digital, penalizaciones, rondas | `hapkido-athletes.js`, `app.js` |
+| `hapkido-combat.js` | Marcador digital, penalizaciones, rondas | `hapkido-athletes.js`, `app.js` |
 | `hapkido-exams.js` | Examenes de cinta, curriculum, promocion | `hapkido-athletes.js`, `app.js` |
 | `hapkido-schools.js` | CRUD escuelas y asociaciones | `hapkido-data.js` |
 | `hapkido-torneos.js` | Torneos, inscripcion, llaves, brackets | `hapkido-athletes.js`, `app.js` |
@@ -165,8 +165,8 @@ Todas las funciones estan en el prototype de `HapkidoApp`. Las funciones critica
 | `toggleOperatingMode()` | app.js | Cambio Dojang/Federacion |
 | `openPrintSheetModal()` | hapkido-physical.js | Abrir modal de impresion |
 | `printFieldSheet(mode, fill)` | hapkido-physical.js | Imprimir planilla |
-| `addScore(side, pts, desc)` | hapkido-combate.js | Puntuar en combate |
-| `addPenalty(side, type)` | hapkido-combate.js | Penalizar en combate |
+| `addScore(side, pts, desc)` | hapkido-combat.js | Puntuar en combate |
+| `addPenalty(side, type)` | hapkido-combat.js | Penalizar en combate |
 | `showAlert(msg, type)` | app.js | Modal universal (reemplaza alert) |
 | `showConfirm(msg, title)` | app.js | Modal de confirmacion |
 | `showToast(msg, type)` | app.js | Notificaciones toast |
@@ -252,12 +252,13 @@ Todas las funciones estan en el prototype de `HapkidoApp`. Las funciones critica
 ## 7. ANTIPATRONES Y BUGS CONOCIDOS
 
 ### 7.1. Bugs conocidos pendientes
-- **Ninguno activo**. Los bugs de impresion, showToast y meta tag fueron corregidos en v1.0.1.
+- **Corregidos (2026-11):** skipToNextTimerPhase (dead branch), generateTrainingPlanHTML (null Ruffier crash), changeRound (sin límite inferior), renderExamHistoryTable (sin guard examDetails), showAlert (heurística HTML), ruffier-index-val (sin null check), firstScore||5.0 (falsy zero), SW offline fallback (undefined response), XSS en certificados y reportes físicos.
+- **Pendientes conocidos:** 41 llamadas a `alert()` nativo (deben migrarse a `showAlert()`), AudioContext leak en timer (Fix #3), 13 fixes de TEST_MANUALES sin marcar.
 
 ### 7.2. Archivos monoliticos a vigilar
 - `css/` (9 archivos, ~6400 lineas totales): divididos desde styles.css en 2026-10-16 con corte secuencial (concatenar en orden reproduce el original). Nuevos estilos van en el archivo tematico que corresponda; NO reordenar los `<link>` de index.html.
-- `hapkido-physical.js` (2631 lineas): El modulo mas grande. Si crece mas, extraer funciones de scoring/baremos a un archivo separado.
-- `index.html` (~3000 lineas): Los modales y secciones son extensos. El markup nuevo debe inyectarse desde JS (patron de paneles de analisis/plan); no agregar secciones estaticas grandes.
+- `hapkido-physical.js` (2824 lineas): El modulo mas grande. Si crece mas, extraer funciones de scoring/baremos a un archivo separado.
+- `index.html` (2893 lineas): Los modales y secciones son extensos. El markup nuevo debe inyectarse desde JS (patron de paneles de analisis/plan); no agregar secciones estaticas grandes.
 
 ### 7.3. Prohibiciones explicitas
 - **No hardcodear secretos** en codigo.

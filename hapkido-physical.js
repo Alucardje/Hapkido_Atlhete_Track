@@ -1203,12 +1203,17 @@ HapkidoApp.prototype.generateTrainingPlanHTML = function(athlete, physRecord) {
         const age = this.calculateAge(athlete.birthdate);
         const ruffier = physRecord.physicalDetails.ruffierIndex;
         const level = physRecord.physicalDetails.ruffierLevel;
+        const hasRuffier = typeof ruffier === 'number';
         
         let cardioRecommendation = "";
         let cardioClass = "success";
         let cardioIcon = "fa-circle-check";
         
-        if (ruffier <= 0) {
+        if (!hasRuffier) {
+            cardioRecommendation = "<strong>Test de Ruffier pendiente.</strong> Complete las mediciones de pulso (P1, P2, P3) para obtener la evaluación cardiovascular y una recomendación personalizada.";
+            cardioClass = "info";
+            cardioIcon = "fa-circle-info";
+        } else if (ruffier <= 0) {
             cardioRecommendation = "<strong>Excelente adaptación cardiovascular (Atleta de alto nivel).</strong> Su corazón responde de manera sobresaliente al esfuerzo. Apto para cargas de potencia e intensidad máxima sin restricciones. Enfoque láctico puro en temporada.";
             cardioClass = "success";
             cardioIcon = "fa-circle-check";
@@ -1569,10 +1574,10 @@ HapkidoApp.prototype.generateTrainingPlanHTML = function(athlete, physRecord) {
 
         return `
             <p class="plan-header-desc">
-                Plan generado para el atleta <strong>${athlete.name}</strong>, de <strong>${age} años</strong> y <strong>${athlete.weight} kg</strong> (${athlete.gender}).
+                Plan generado para el atleta <strong>${this.escapeHTML(athlete.name)}</strong>, de <strong>${age} años</strong> y <strong>${athlete.weight} kg</strong> (${this.escapeHTML(athlete.gender)}).
             </p>
             <div class="plan-feedback-section ${cardioClass}">
-                <h4><i class="fa-solid ${cardioIcon}"></i> Estado Fisiológico (Test de Ruffier: ${ruffier.toFixed(1)} - ${level})</h4>
+                <h4><i class="fa-solid ${cardioIcon}"></i> Estado Fisiológico (Test de Ruffier: ${hasRuffier ? ruffier.toFixed(1) : 'Pendiente'} - ${level || 'Sin evaluar'})</h4>
                 <p>${cardioRecommendation}</p>
             </div>
             
@@ -2522,14 +2527,14 @@ HapkidoApp.prototype.generateTrainingPlanHTML = function(athlete, physRecord) {
                     <div class="report-header-meta">
                         <div><strong>Fecha:</strong> ${record.date}</div>
                         <div><strong>Registro:</strong> ${record.id.toUpperCase()}</div>
-                        <div><strong>Dojang:</strong> ${athlete.school || 'Dojang Central'}</div>
+                        <div><strong>Dojang:</strong> ${this.escapeHTML(athlete.school || 'Dojang Central')}</div>
                     </div>
                 </div>
 
                 <div class="report-athlete-card">
                     <div class="athlete-id-header">
-                        <h3 class="ath-name">${athlete.name.toUpperCase()}</h3>
-                        <span class="badge belt-${athlete.belt.toLowerCase().replace(/ /g, '-')}">Cinturón ${athlete.belt}</span>
+                        <h3 class="ath-name">${this.escapeHTML(athlete.name.toUpperCase())}</h3>
+                        <span class="badge belt-${this.escapeHTML(athlete.belt.toLowerCase().replace(/ /g, '-'))}">Cinturón ${this.escapeHTML(athlete.belt)}</span>
                     </div>
                     <div class="athlete-id-grid">
                         <div><strong>Edad:</strong> ${age} años (${ageCat})</div>
@@ -2589,7 +2594,7 @@ HapkidoApp.prototype.generateTrainingPlanHTML = function(athlete, physRecord) {
                     </div>
                     <div class="report-sig-box">
                         <div class="sig-line"></div>
-                        <span class="sig-name">${athlete.name}</span>
+                        <span class="sig-name">${this.escapeHTML(athlete.name)}</span>
                         <span class="sig-title">Firma del Atleta / Representante</span>
                     </div>
                 </div>

@@ -375,22 +375,23 @@ HapkidoApp.prototype.renderExamHistoryTable = function() {
             .sort((a, b) => new Date(b.date) - new Date(a.date));
 
         if (examRecords.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No hay registros.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">No hay registros.</td></tr>`;
             return;
         }
 
         examRecords.forEach(rec => {
             const athlete = this.data.athletes.find(a => a.id === rec.athleteId);
-            const athleteName = athlete ? athlete.name : "Atleta Eliminado";
+            const athleteName = athlete ? this.escapeHTML(athlete.name) : "Atleta Eliminado";
+            const ed = rec.examDetails || {};
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${rec.date}</td>
                 <td><strong>${athleteName}</strong></td>
-                <td><span class="badge">${rec.examDetails.currentBelt}</span></td>
-                <td><span class="badge success">${rec.examDetails.targetBelt}</span></td>
-                <td><strong>${rec.examDetails.avgScore.toFixed(1)}/10</strong></td>
+                <td><span class="badge">${this.escapeHTML(ed.currentBelt || '-')}</span></td>
+                <td><span class="badge success">${this.escapeHTML(ed.targetBelt || '-')}</span></td>
+                <td><strong>${typeof ed.avgScore === 'number' ? ed.avgScore.toFixed(1) : '-'}/10</strong></td>
                 <td><span class="badge success">Aprobado</span></td>
-                <td><small>${rec.examDetails.notes || "-"}</small></td>
+                <td><small>${this.escapeHTML(ed.notes || "-")}</small></td>
                 <td>
                     <button type="button" class="btn-action-primary" onclick="app.showBeltCertificateModal('${rec.id}')" title="Generar Diploma Oficial de Cinturón" style="padding: 5px 10px; font-size: 11.5px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
                         <i class="fa-solid fa-award" style="color: #f59e0b;"></i> Diploma
@@ -448,7 +449,7 @@ HapkidoApp.prototype.renderExamHistoryTable = function() {
 
                     <div class="cert-body">
                         <p class="cert-text-intro">Por cuanto el practicante de Hapkido</p>
-                        <h2 class="cert-athlete-name">${athlete.name.toUpperCase()}</h2>
+                        <h2 class="cert-athlete-name">${this.escapeHTML(athlete.name.toUpperCase())}</h2>
                         <p class="cert-text-desc">
                             ha demostrado disciplina marcial, perseverancia, ética y dominio sobresaliente del programa técnico oficial en la evaluación técnica y física federativa, se le confiere con plenos derechos el grado de:
                         </p>
@@ -462,7 +463,7 @@ HapkidoApp.prototype.renderExamHistoryTable = function() {
                         <div class="cert-meta-grid">
                             <div class="cert-meta-item">
                                 <span class="cert-meta-label">Dojang / Escuela:</span>
-                                <span class="cert-meta-val">${athlete.school || 'Dojang Oficial'}</span>
+                                <span class="cert-meta-val">${this.escapeHTML(athlete.school || 'Dojang Oficial')}</span>
                             </div>
                             <div class="cert-meta-item">
                                 <span class="cert-meta-label">Fecha de Otorgamiento:</span>
