@@ -312,6 +312,7 @@ Si se registra un punto o penalización por error, usa los botones de correcció
 
 ### 6.6 Navegación de Rounds
 
+- **Esquina** — Abrir captura exprés de esquina para el round actual (ver 6.8).
 - **Round Anterior** — Volver al round anterior (si hay más de uno).
 - **Siguiente Round** — Avanzar al siguiente round.
 - **Finalizar Combate** — Terminar el combate y registrar el resultado.
@@ -328,6 +329,31 @@ El **Historial de Puntos del Round** muestra cada acción registrada con timesta
 | 2 Kyongos acumulados | +1 al rival |
 | 1 Gamchom | +1 al rival |
 | 4 Gamchoms acumulados | Descualificación |
+
+### 6.8 Captura Exprés de Esquina (Descanso)
+
+Durante el descanso entre rounds, puedes registrar rápidamente observaciones clave para el coach:
+
+**Apertura automática:** Cuando el temporizador llega a 0, se abre automáticamente el modal de captura exprés.
+
+**Apertura manual:** Haz clic en el botón **"Esquina"** en el footer del marcador en cualquier momento.
+
+**Campos de captura:**
+- **Fatiga percibida (1-5):** 1 = fresco, 5 = agotado.
+- **¿Qué funcionó?:** Técnicas que dieron resultado (selección múltiple).
+  - Golpes simples, Patadas altas, Barridos, Proyecciones, Contraataque, Cuerpo a cuerpo, Salidas laterales
+- **¿Qué falló?:** Técnicas que no funcionaron (misma lista).
+- **Tendencias del rival:** Patrones observados en el oponente (selección múltiple).
+  - Patadas altas, Derribos, Presión constante, Contraataque, Cierre de distancia, Bajo guardia, Cambia de guardia
+- **No pudo cerrar distancia (alcance):** Checkbox si el atleta tuvo problemas para llegar al rival.
+- **Nota rápida:** Texto libre para observaciones adicionales.
+
+**Botones:**
+- **Omitir** — Cerrar sin guardar.
+- **Guardar** — Guardar notas y cerrar.
+- **Guardar y Siguiente Round** — Guardar notas y avanzar automáticamente al siguiente round.
+
+Las notas se guardan por round y se muestran en la **Ficha de Esquina** (ver 9.6).
 
 ---
 
@@ -472,6 +498,79 @@ Puedes filtrar los datos por:
 - **6 meses**
 - **1 año**
 - **Todo** (todo el historial disponible)
+
+### 9.6 Análisis de Combate y Estilo de Pelea
+
+Debajo de los gráficos, se muestra el **panel de análisis determinista** con:
+
+**Resumen (chips):**
+- Total de combates
+- Récord (Victorias-Derrotas)
+- Margen promedio de puntos
+- Puntos promedio (Favor-En contra)
+- Faltas efectivas promedio
+- **Alertas KO** — Número de combates con gap ≥ 10 pts
+- Tendencia de forma (ascenso/descenso/estable)
+
+**Historial de Combates y Alertas de KO Técnico:**
+Tabla con cada combate registrado mostrando:
+- Fecha, rival, resultado, margen de puntos
+- **Alerta KO (≥10 pts):** Badge si el gap alcanzó 10 o más puntos
+  - "Dominio total: +X pts" (warning) — el atleta estuvo al borde de aplicar KO técnico
+  - "Al borde de KO técnico: -X pts" (danger) — el atleta estuvo en riesgo de KO técnico
+- Notas de esquina registradas (si las hay)
+
+> ⚠️ **Nota:** La alerta de KO técnico solo aparece en historial y análisis, **NUNCA en el marcador en vivo**.
+
+**Tarjetas de Análisis:**
+- **Estilo de pelea** — Clasificación automática (Dominante explosivo, Superioridad controlada, Explosivo técnico, etc.)
+- **Curva de fatiga** — Producción R2 vs R1 con umbrales
+- **Disciplina** — Faltas efectivas por combate
+- **Fortalezas** — Patrones recurrentes positivos (≥40% de combates)
+- **Debilidades** — Patrones recurrentes de mejora (≥40% de combates)
+- **Cruce físico** — Referencia cruzada con última ficha física (Ruffier, cadencia patada)
+- **Recomendaciones** — Sugerencias del motor de reglas
+
+**Predicción orientativa:**
+Índice 1-10 basado en perfil subjetivo + forma reciente. Es una **estimación orientativa**, no una garantía.
+
+**Botón "Ficha de Esquina":**
+Genera hoja imprimible para el coach secundario (ver 9.7).
+
+### 9.7 Ficha de Esquina (Imprimible)
+
+Haz clic en **"Ficha de Esquina"** en el panel de análisis para generar un resumen imprimible que incluye:
+
+1. **Datos del atleta** — Nombre, cinta, categoría, índice de perfil de combate.
+2. **Perfil subjetivo de combate** — 8 métricas evaluadas por el entrenador (1-10) + observaciones.
+3. **Análisis de estilo** — Estilo dominante, récord, fortalezas, debilidades e indicaciones específicas para el coach secundario.
+4. **Notas de esquina del último combate** — Fatiga, qué funcionó/falló, tendencias del rival, problema de alcance, nota libre (por round).
+5. **Alerta KO** — Si el último combate tuvo gap ≥ 10 pts.
+
+**Uso:** Imprime la ficha y entrégasela al coach secundario antes del combate para que tenga el contexto completo.
+
+### 9.8 Comparación de Perfiles Subjetivos en H2H
+
+En la pestaña **Head-to-Head** (ver 9.4), se agrega un panel **"Perfil Subjetivo de Combate"** que compara:
+
+- **Índice global** de cada atleta (promedio de 8 métricas)
+- **Tabla comparativa** de las 8 habilidades:
+  - Explosividad
+  - Derribos / Proyecciones
+  - Distancia / Alcance
+  - Defensa / Bloqueo
+  - Condiciones físicas
+  - Táctica / Estrategia
+  - Disciplina / Control
+  - Experiencia en competencia
+
+**Flechas de ventaja:**
+- ◀ **Azul** — Atleta azul tiene ventaja de 2+ puntos en esa habilidad
+- ▶ **Rojo** — Atleta rojo tiene ventaja de 2+ puntos
+
+Si alguno no tiene perfil registrado, muestra "Sin perfil".
+
+**Para registrar un perfil:** Ve a **Atletas > Listado**, haz clic en el ícono de evaluación de combate (entrenador/admin) y califica cada habilidad del 1 al 10.
 
 ---
 

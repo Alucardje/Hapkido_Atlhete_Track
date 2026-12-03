@@ -36,6 +36,7 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 - Gestión de penalizaciones: Kyongo (leve, 2 = 1 Gamchom) y Gamchom (grave, +1 punto al rival)
 - Indicador de riesgo de descualificación (4 Gamchoms = DQ)
 - Temporizador de rounds y registro de acción por round
+- **Captura exprés de esquina:** Modal automático al terminar el round para registrar fatiga, técnicas que funcionaron/fallaron, tendencias del rival y problema de alcance
 
 ### Exámenes de Cinta
 - Currículum técnico por grado (17 niveles: Blanco a Negro 9no Dan)
@@ -52,6 +53,10 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 - Gráficos de evolución: perfil físico (radar), Ruffier, fuerza, flexibilidad, resistencia, combate
 - Comparador Head-to-Head entre dos atletas con análisis táctico
 - Filtros por timeframe (3 meses, 6 meses, 1 año, todo)
+- **Análisis determinista de combate:** Estilo de pelea, curva de fatiga, disciplina, fortalezas/debilidades, recomendaciones y predicción orientativa
+- **Alerta "Al borde de KO técnico"** (gap ≥ 10 pts) en historial y panel de análisis (nunca en vivo)
+- **Ficha de Esquina imprimible:** Resumen para coach secundario con perfil subjetivo, análisis de estilo y notas de esquina del último combate
+- **Comparación de perfiles subjetivos en H2H:** Tabla comparativa de 8 habilidades con flechas de ventaja
 
 ### Modos de Operación
 - **Modo Dojang (Club):** Vista simplificada para un solo club/dojang
@@ -120,6 +125,7 @@ Aplicación web progresiva (PWA) para la medición, evaluación y gestión integ
 ├── hapkido-athletes.js     # Gestión de atletas: CRUD, categorías, exportación
 ├── hapkido-physical.js     # Evaluación física: métricas, baremos, reportes (2824 líneas)
 ├── hapkido-combat.js       # Sistema de combate: marcador, rondas, penalizaciones
+├── hapkido-analysis.js     # Analizador combate: estilo, perfil subjetivo, esquina, KO flag
 ├── hapkido-exams.js        # Exámenes de cinta: checklist, puntuación, promoción
 ├── hapkido-schools.js      # Gestión de escuelas y asociaciones
 ├── hapkido-torneos.js      # Torneos: inscripción, llaves, resultados

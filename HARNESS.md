@@ -68,6 +68,7 @@ Hapkido Athlete Tracker/
 ├── hapkido-athletes.js                 # Gestion de atletas: CRUD, categorias, exportacion
 ├── hapkido-physical.js                 # Evaluacion fisica: metricas, baremos, reportes (2824 lineas)
 ├── hapkido-combat.js                   # Sistema de combate: marcador, rondas, penalizaciones
+├── hapkido-analysis.js                 # Analizador combate: estilo, perfil subjetivo, esquina, KO flag (960 lineas)
 ├── hapkido-exams.js                    # Examenes de cinta: checklist, puntuacion, promocion
 ├── hapkido-schools.js                  # Gestion de escuelas y asociaciones
 ├── hapkido-torneos.js                  # Torneos: inscripcion, llaves, resultados
@@ -123,6 +124,7 @@ index.html (carga todos los <script>)
 | `hapkido-athletes.js` | CRUD atletas, categorias edad/peso, CSV | `hapkido-data.js`, `app.js` |
 | `hapkido-physical.js` | Evaluacion fisica, baremos, scoring, reportes, graficos | `hapkido-athletes.js`, `app.js` |
 | `hapkido-combat.js` | Marcador digital, penalizaciones, rondas | `hapkido-athletes.js`, `app.js` |
+| `hapkido-analysis.js` | Analizador combate: estilo, perfil subjetivo, esquina, KO flag | `hapkido-athletes.js`, `app.js` |
 | `hapkido-exams.js` | Examenes de cinta, curriculum, promocion | `hapkido-athletes.js`, `app.js` |
 | `hapkido-schools.js` | CRUD escuelas y asociaciones | `hapkido-data.js` |
 | `hapkido-torneos.js` | Torneos, inscripcion, llaves, brackets | `hapkido-athletes.js`, `app.js` |
@@ -167,6 +169,8 @@ Todas las funciones estan en el prototype de `HapkidoApp`. Las funciones critica
 | `printFieldSheet(mode, fill)` | hapkido-physical.js | Imprimir planilla |
 | `addScore(side, pts, desc)` | hapkido-combat.js | Puntuar en combate |
 | `addPenalty(side, type)` | hapkido-combat.js | Penalizar en combate |
+| `openCornerExpress(round)` | hapkido-analysis.js | Abrir captura exprés de esquina |
+| `printCornerSheet(athleteId)` | hapkido-analysis.js | Imprimir Ficha de Esquina |
 | `showAlert(msg, type)` | app.js | Modal universal (reemplaza alert) |
 | `showConfirm(msg, title)` | app.js | Modal de confirmacion |
 | `showToast(msg, type)` | app.js | Notificaciones toast |
