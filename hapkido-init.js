@@ -29,6 +29,8 @@ const requiredMethods = [
     'classifyFightStyle', 'analyzeCombatRecord', 'analyzeAthleteCombatForm',
     'getCombatPrediction', 'openCombatProfileModal', 'saveCombatProfile',
     'closeCombatProfileModal', 'renderCombatAnalysisPanel',
+    // Combat Analysis Fase 2 (hapkido-analysis.js)
+    'openCornerExpress', 'closeCornerExpress', 'saveCornerExpress', 'printCornerSheet',
     // Physical (hapkido-physical.js)
     'updatePhysicalFormLabels', 'calculateLiveBodyFat',
     'getPhysicalMetricCatalog', 'parsePhysicalInput', 'getPhysicalRecordForDate',

@@ -210,6 +210,20 @@ HapkidoApp.prototype.analyzeCombatRecord = function(record) {
     const styleStats = { totalOwn, totalOpp, margin, tech3Share, tech2Share, tech1Share, effFouls, roundsWon, roundsLost, roundsTied };
     const style = this.classifyFightStyle(styleStats);
 
+    // Alerta "al borde de KO técnico" (gap >= 10 pts) — SOLO historial/panel, JAMÁS en el marcador en vivo
+    let koFlag = { active: false, direction: null, text: '', cls: 'neutral' };
+    if (margin >= 10) {
+        koFlag = { active: true, direction: 'ahead', text: `Dominio total: +${margin} pts (al borde de KO técnico)`, cls: 'warning' };
+    } else if (margin <= -10) {
+        koFlag = { active: true, direction: 'behind', text: `Al borde de KO técnico: ${margin} pts en contra`, cls: 'danger' };
+    }
+
+    // Notas de esquina capturadas en el descanso (Fase 2)
+    const roundNotes = {};
+    roundKeys.forEach(n => {
+        if (rounds[n] && rounds[n].cornerNotes) roundNotes[n] = rounds[n].cornerNotes;
+    });
+
     // Strengths
     const strengths = [];
     if (margin > 0) strengths.push(`Controló el marcador (+${margin} pts; ${totalOwn} a ${totalOpp}).`);
@@ -249,6 +263,7 @@ HapkidoApp.prototype.analyzeCombatRecord = function(record) {
         kyongo, ganchomDirect, effFouls,
         ownPerRound, oppPerRound,
         fatigue, discipline, style,
+        koFlag, roundNotes,
         strengths, weaknesses, recommendations
     };
 };
@@ -347,6 +362,7 @@ HapkidoApp.prototype.analyzeAthleteCombatForm = function(athleteId, timeframe = 
         dominantStyleCount: styleCounts[dominantStyleName],
         strengths, weaknesses, recommendations,
         physNotes,
+        koAlerts: analyses.filter(a => a.koFlag && a.koFlag.active),
         analyses
     };
 };
@@ -516,6 +532,15 @@ HapkidoApp.prototype.renderCombatAnalysisPanel = function(athleteId, timeframe =
 
     let html = '';
 
+    // Toolbar Fase 2: Ficha de Esquina imprimible para el coach secundario
+    html += `
+        <div class="ca-toolbar">
+            <button type="button" class="sec-btn" onclick="app.printCornerSheet('${athleteId}')" title="Imprimir ficha resumen para el coach secundario">
+                <i class="fa-solid fa-print"></i> Ficha de Esquina
+            </button>
+        </div>
+    `;
+
     // Subjective combat profile block
     if (profile && profile.scores) {
         const bars = COMBAT_PROFILE_CATALOG.map(m => {
@@ -552,7 +577,38 @@ HapkidoApp.prototype.renderCombatAnalysisPanel = function(athleteId, timeframe =
                 <div class="ca-chip"><span>Margen prom.</span><strong>${form.avgMargin >= 0 ? '+' : ''}${form.avgMargin.toFixed(1)} pts</strong></div>
                 <div class="ca-chip"><span>Pts prom. (F-C)</span><strong>${form.avgOwn.toFixed(1)} - ${form.avgOpp.toFixed(1)}</strong></div>
                 <div class="ca-chip"><span>Faltas prom.</span><strong>${form.avgFouls.toFixed(1)}</strong></div>
+                <div class="ca-chip"><span>Alertas KO</span><strong class="ca-trend-${form.koAlerts.length ? 'danger' : 'success'}">${form.koAlerts.length}</strong></div>
                 <div class="ca-chip"><span>Tendencia</span><strong class="ca-trend-${form.formTrend.cls}">${form.formTrend.label}</strong></div>
+            </div>
+
+            <!-- Historial de combates con alerta de KO técnico (solo panel/historial, nunca en vivo) -->
+            <div class="ca-card ca-full" style="margin-bottom: 14px;">
+                <h4><i class="fa-solid fa-ranking-star"></i> Historial de Combates y Alertas de KO Técnico</h4>
+                <div style="overflow-x: auto;">
+                    <table class="ca-history-table">
+                        <thead>
+                            <tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Margen</th><th>Alerta KO (≥10 pts)</th><th>Notas esquina</th></tr>
+                        </thead>
+                        <tbody>
+                            ${form.analyses.slice().reverse().map(a => {
+                                const notesCount = Object.keys(a.roundNotes || {}).length;
+                                return `
+                                <tr>
+                                    <td>${this.escapeHTML(a.date)}</td>
+                                    <td>${this.escapeHTML(a.opponentName)}</td>
+                                    <td>${a.isWin ? '<span class="badge success">Victoria</span>' : '<span class="badge danger">Derrota</span>'}</td>
+                                    <td>${a.margin >= 0 ? '+' : ''}${a.margin} pts</td>
+                                    <td>${a.koFlag.active
+                                        ? `<span class="badge ${a.koFlag.cls}"><i class="fa-solid fa-triangle-exclamation"></i> ${this.escapeHTML(a.koFlag.text)}</span>`
+                                        : '<span style="color: var(--text-muted);">—</span>'}</td>
+                                    <td>${notesCount > 0
+                                        ? `<span class="badge neutral">${notesCount} round(s)</span>`
+                                        : '<span style="color: var(--text-muted);">—</span>'}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         `;
 
@@ -615,4 +671,290 @@ HapkidoApp.prototype.renderCombatAnalysisPanel = function(athleteId, timeframe =
     `;
 
     container.innerHTML = html;
+};
+
+/* ==========================================================================
+   FASE 2 — Captura exprés de esquina, Ficha de Esquina imprimible
+   (100% offline, sin servidor ni IA)
+   ========================================================================== */
+
+const CORNER_TECH_CHIPS = ['Golpes simples', 'Patadas altas', 'Barridos', 'Proyecciones', 'Contraataque', 'Cuerpo a cuerpo', 'Salidas laterales'];
+const CORNER_RIVAL_CHIPS = ['Patadas altas', 'Derribos', 'Presión constante', 'Contraataque', 'Cierre de distancia', 'Bajo guardia', 'Cambia de guardia'];
+
+/**
+ * Modal de captura exprés durante el descanso del round.
+ * El markup se inyecta desde JS (regla HARNESS: sin bloques estáticos nuevos en index.html).
+ * Guarda en activeCombat.roundsData[round].cornerNotes (viaja al guardar el registro COMBATE).
+ */
+HapkidoApp.prototype.openCornerExpress = function(roundNum) {
+    if (!this.activeCombat) {
+        this.showToast('No hay un combate activo para capturar notas de esquina.', 'warning');
+        return;
+    }
+    const round = roundNum || this.activeCombat.currentRound;
+    const rd = this.activeCombat.roundsData[round];
+    if (!rd) return;
+    this._cornerRound = round;
+    const ex = rd.cornerNotes || {};
+
+    let modal = document.getElementById('corner-express-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.id = 'corner-express-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        document.body.appendChild(modal);
+    }
+
+    const fatigueChips = [1, 2, 3, 4, 5].map(v => `
+        <button type="button" class="corner-chip${ex.fatigue === v ? ' active' : ''}" data-val="${v}" aria-pressed="${ex.fatigue === v}">${v}</button>`).join('');
+    const multiChips = (items, selected) => items.map(t => {
+        const sel = Array.isArray(selected) && selected.includes(t);
+        return `<button type="button" class="corner-chip${sel ? ' active' : ''}" data-val="${this.escapeHTML(t)}" aria-pressed="${sel}">${this.escapeHTML(t)}</button>`;
+    }).join('');
+
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="corner-express-title"><i class="fa-solid fa-clipboard-check"></i> Captura Exprés de Esquina — Round ${round}</h2>
+                <span class="close-modal" id="corner-close-btn" role="button" aria-label="Cerrar">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p class="cp-note">Registro rápido durante el descanso. Se guarda en el round actual y aparece en la Ficha de Esquina para el coach secundario.</p>
+
+                <div class="corner-block">
+                    <div class="corner-block-title">Fatiga percibida (1 = fresco, 5 = agotado)</div>
+                    <div class="chip-row" id="corner-fatigue-row">${fatigueChips}</div>
+                </div>
+
+                <div class="corner-block">
+                    <div class="corner-block-title">¿Qué funcionó?</div>
+                    <div class="chip-row" id="corner-worked-row">${multiChips(CORNER_TECH_CHIPS, ex.worked)}</div>
+                </div>
+
+                <div class="corner-block">
+                    <div class="corner-block-title">¿Qué falló?</div>
+                    <div class="chip-row" id="corner-failed-row">${multiChips(CORNER_TECH_CHIPS, ex.failed)}</div>
+                </div>
+
+                <div class="corner-block">
+                    <div class="corner-block-title">Tendencias del rival</div>
+                    <div class="chip-row" id="corner-rival-row">${multiChips(CORNER_RIVAL_CHIPS, ex.rival)}</div>
+                </div>
+
+                <div class="corner-block">
+                    <label class="corner-toggle" for="corner-reach-issue">
+                        <input type="checkbox" id="corner-reach-issue" ${ex.reachIssue ? 'checked' : ''}>
+                        No pudo cerrar distancia (problema de alcance)
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label for="corner-note">Nota rápida del entrenador</label>
+                    <textarea id="corner-note" rows="2" placeholder="Ej: Abajo en las entradas; subir guardia y castigar con Bandal tras su giro.">${this.escapeHTML(ex.note || '')}</textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" id="corner-btn-skip">Omitir</button>
+                    <button type="button" class="sec-btn" id="corner-btn-save">Guardar</button>
+                    <button type="button" class="primary-btn" id="corner-btn-save-next">Guardar y Siguiente Round</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Selección: fatiga = single-select; técnicas/rival = multi-select
+    const fatigueRow = modal.querySelector('#corner-fatigue-row');
+    fatigueRow.querySelectorAll('.corner-chip').forEach(btn => {
+        btn.onclick = () => {
+            fatigueRow.querySelectorAll('.corner-chip').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
+            btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
+        };
+    });
+    ['corner-worked-row', 'corner-failed-row', 'corner-rival-row'].forEach(rowId => {
+        modal.querySelectorAll(`#${rowId} .corner-chip`).forEach(btn => {
+            btn.onclick = () => {
+                const on = btn.classList.toggle('active');
+                btn.setAttribute('aria-pressed', String(on));
+            };
+        });
+    });
+
+    modal.querySelector('#corner-close-btn').onclick = () => this.closeCornerExpress();
+    modal.querySelector('#corner-btn-skip').onclick = () => this.closeCornerExpress();
+    modal.querySelector('#corner-btn-save').onclick = () => this.saveCornerExpress(false);
+    modal.querySelector('#corner-btn-save-next').onclick = () => this.saveCornerExpress(true);
+    modal.onclick = e => { if (e.target === modal) this.closeCornerExpress(); };
+
+    modal.classList.add('active');
+};
+
+HapkidoApp.prototype.closeCornerExpress = function() {
+    const modal = document.getElementById('corner-express-modal');
+    if (modal) modal.classList.remove('active');
+};
+
+/**
+ * Guarda las notas de esquina del round actual.
+ * @param {boolean} advance - si true, avanza al siguiente round tras guardar
+ */
+HapkidoApp.prototype.saveCornerExpress = function(advance) {
+    if (!this.activeCombat) return;
+    const modal = document.getElementById('corner-express-modal');
+    if (!modal) return;
+    const round = this._cornerRound || this.activeCombat.currentRound;
+    const rd = this.activeCombat.roundsData[round];
+    if (!rd) return;
+
+    const fatigueBtn = modal.querySelector('#corner-fatigue-row .corner-chip.active');
+    const collect = rowId => Array.from(modal.querySelectorAll(`#${rowId} .corner-chip.active`)).map(b => b.getAttribute('data-val'));
+    const noteEl = modal.querySelector('#corner-note');
+    const reachEl = modal.querySelector('#corner-reach-issue');
+
+    rd.cornerNotes = {
+        fatigue: fatigueBtn ? parseInt(fatigueBtn.getAttribute('data-val'), 10) : null,
+        worked: collect('corner-worked-row'),
+        failed: collect('corner-failed-row'),
+        rival: collect('corner-rival-row'),
+        reachIssue: !!(reachEl && reachEl.checked),
+        note: noteEl ? noteEl.value.trim() : '',
+        updatedAt: new Date().toISOString()
+    };
+
+    this.logCombatAction('ESQUINA', `Notas de esquina guardadas (Round ${round})`);
+    this.closeCornerExpress();
+    this.showToast(`Notas de esquina del Round ${round} guardadas.`, 'success');
+
+    if (advance && round === this.activeCombat.currentRound) {
+        this.changeRound(1);
+    }
+};
+
+/**
+ * Ficha de Esquina imprimible: resumen para el coach secundario
+ * (perfil subjetivo + análisis de estilo + notas de esquina del último combate).
+ */
+HapkidoApp.prototype.printCornerSheet = function(athleteId) {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea) return;
+    const athlete = this.data.athletes.find(a => a.id === athleteId);
+    if (!athlete) {
+        this.showToast('Seleccione un atleta para generar la Ficha de Esquina.', 'warning');
+        return;
+    }
+
+    const schoolName = (this.currentUser && this.currentUser.school) ? this.currentUser.school : (this.data.schools?.[0]?.name || 'Dojang Central');
+    const coachName = (this.currentUser && this.currentUser.name) ? this.currentUser.name : 'Maestro / Entrenador';
+    const todayStr = new Date().toLocaleDateString('es-VE', { year: 'numeric', month: 'long', day: 'numeric' });
+    const age = this.calculateAge(athlete.birthdate);
+
+    const profile = athlete.combatProfile || null;
+    const profIdx = this.getCombatProfileIndex(athlete);
+    const profLabel = this.getCombatProfileLabel(profIdx);
+    const form = this.analyzeAthleteCombatForm(athleteId, 'all');
+
+    const lastCombatRec = this.data.records
+        .filter(r => r.athleteId === athleteId && r.type === 'COMBATE')
+        .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+    const lastAnalysis = lastCombatRec ? this.analyzeCombatRecord(lastCombatRec) : null;
+
+    const profileRows = COMBAT_PROFILE_CATALOG.map(m => {
+        const v = profile && profile.scores && typeof profile.scores[m.id] === 'number' ? profile.scores[m.id] : null;
+        return `<tr><td>${this.escapeHTML(m.label)}</td><td>${v != null ? v + '/10' : '—'}</td></tr>`;
+    }).join('');
+
+    let cornerRows = '<tr><td colspan="2">Sin notas de esquina registradas en el último combate.</td></tr>';
+    if (lastAnalysis && lastAnalysis.roundNotes && Object.keys(lastAnalysis.roundNotes).length > 0) {
+        cornerRows = Object.keys(lastAnalysis.roundNotes).sort().map(rn => {
+            const n = lastAnalysis.roundNotes[rn];
+            const arr = a => (a && a.length) ? this.escapeHTML(a.join(', ')) : '—';
+            return `
+                <tr>
+                    <td style="width:70px;"><strong>Round ${rn}</strong></td>
+                    <td style="text-align:left;">
+                        <strong>Fatiga:</strong> ${n.fatigue != null ? n.fatigue + '/5' : '—'} ·
+                        <strong>Funcionó:</strong> ${arr(n.worked)} ·
+                        <strong>Falló:</strong> ${arr(n.failed)}<br>
+                        <strong>Tendencias rival:</strong> ${arr(n.rival)}${n.reachIssue ? ' · <strong>⚠ No pudo cerrar distancia (alcance)</strong>' : ''}
+                        ${n.note ? `<br><strong>Nota:</strong> ${this.escapeHTML(n.note)}` : ''}
+                    </td>
+                </tr>`;
+        }).join('');
+    }
+
+    const listItems = arr => (arr && arr.length) ? arr.map(t => `<li>${this.escapeHTML(t)}</li>`).join('') : '<li>Sin datos suficientes.</li>';
+
+    printableArea.innerHTML = `
+        <div class="print-sheet-header">
+            <div>
+                <h2 class="print-sheet-title">🥋 Ficha de Esquina — Coach Secundario</h2>
+                <div class="print-sheet-meta">
+                    <span><strong>Dojang:</strong> ${this.escapeHTML(schoolName)}</span>
+                    <span><strong>Entrenador:</strong> ${this.escapeHTML(coachName)}</span>
+                    <span><strong>Fecha:</strong> ${todayStr}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="print-individual-section">
+            <h3 class="print-section-title">1. Datos del Atleta</h3>
+            <table class="print-individual-table">
+                <tr>
+                    <td><strong>Nombre:</strong> ${this.escapeHTML(athlete.name)}</td>
+                    <td><strong>Cinta:</strong> ${this.escapeHTML(athlete.belt)}</td>
+                    <td><strong>Categoría:</strong> ${this.escapeHTML(this.calculateAgeCategory(athlete.birthdate))} (${age} años)</td>
+                    <td><strong>Perfil combate:</strong> ${profIdx != null ? profIdx.toFixed(1) + '/10 — ' + this.escapeHTML(profLabel.label) : 'Sin perfil'}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="print-individual-section">
+            <h3 class="print-section-title">2. Perfil Subjetivo de Combate (evaluación del entrenador)</h3>
+            <table class="print-individual-table">
+                <tr><td style="width:60%;"><strong>Habilidad</strong></td><td style="width:40%;"><strong>Puntaje (1-10)</strong></td></tr>
+                ${profileRows}
+            </table>
+            ${profile && profile.notes ? `<p style="font-size:11px;"><strong>Observaciones:</strong> ${this.escapeHTML(profile.notes)}</p>` : ''}
+        </div>
+
+        <div class="print-individual-section">
+            <h3 class="print-section-title">3. Análisis de Estilo (motor determinista)</h3>
+            ${form ? `
+            <p style="font-size:11px; margin:0 0 6px;">
+                <strong>Estilo dominante:</strong> ${this.escapeHTML(form.dominantStyle.style)} (${form.dominantStyleCount}/${form.count} combates) ·
+                <strong>Récord:</strong> ${form.wins}V-${form.losses}D ·
+                <strong>Margen prom.:</strong> ${form.avgMargin >= 0 ? '+' : ''}${form.avgMargin.toFixed(1)} pts
+            </p>` : '<p style="font-size:11px; margin:0 0 6px;">Sin combates oficiales registrados aún.</p>'}
+            <p style="font-size:11px; margin:0 0 4px;"><strong>Fortalezas:</strong></p>
+            <ul style="font-size:11px; margin:4px 0 8px; padding-left:16px;">${form ? listItems(form.strengths) : ''}</ul>
+            <p style="font-size:11px; margin:0 0 4px;"><strong>Debilidades a corregir:</strong></p>
+            <ul style="font-size:11px; margin:4px 0 8px; padding-left:16px;">${form ? listItems(form.weaknesses) : ''}</ul>
+            <p style="font-size:11px; margin:0 0 4px;"><strong>Indicaciones para el coach secundario:</strong></p>
+            <ul style="font-size:11px; margin:4px 0; padding-left:16px;">${form ? listItems(form.recommendations) : ''}</ul>
+        </div>
+
+        <div class="print-individual-section">
+            <h3 class="print-section-title">4. Notas de Esquina — Último Combate${lastAnalysis ? ` (${this.escapeHTML(lastAnalysis.date)} vs ${this.escapeHTML(lastAnalysis.opponentName)})` : ''}</h3>
+            <table class="print-individual-table">
+                <tr><td style="width:70px;"><strong>Round</strong></td><td><strong>Registro exprés</strong></td></tr>
+                ${cornerRows}
+            </table>
+            ${lastAnalysis && lastAnalysis.koFlag && lastAnalysis.koFlag.active
+                ? `<p style="font-size:11px;"><strong>⚠ Alerta KO:</strong> ${this.escapeHTML(lastAnalysis.koFlag.text)}</p>`
+                : ''}
+        </div>
+
+        <div class="print-sheet-footer">
+            <span>Ficha generada por Hapkido Athlete Tracker — uso interno de la esquina</span>
+            <span>${todayStr}</span>
+        </div>
+        <div class="print-signature-box">Firma del Entrenador Principal</div>
+    `;
+
+    setTimeout(() => window.print(), 150);
 };

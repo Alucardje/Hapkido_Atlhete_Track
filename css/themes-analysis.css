@@ -690,6 +690,143 @@ body.mode-dojang #sync-provider-select option[value="fevehapkido_api"] {
     }
 }
 
+/* ==========================================================================
+   FASE 2 — Captura exprés de esquina + Ficha de Esquina + alertas KO
+   ========================================================================== */
+.ca-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ca-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 620px;
+}
+
+.ca-history-table th,
+.ca-history-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border-color, #2d333b);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.ca-history-table th {
+    color: var(--text-muted, #9ca3af);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+/* Modal de captura exprés */
+#corner-express-modal .modal-content {
+    max-width: 580px;
+    width: 100%;
+}
+
+.corner-block {
+    margin-bottom: 14px;
+}
+
+.corner-block-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+    color: var(--text-main, #e6edf3);
+}
+
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.corner-chip {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color, #2d333b);
+    background: var(--card-bg, #161b22);
+    color: var(--text-main, #e6edf3);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.corner-chip:hover {
+    border-color: var(--primary, #38bdf8);
+}
+
+.corner-chip.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--primary, #38bdf8);
+    color: var(--primary, #38bdf8);
+    font-weight: 600;
+}
+
+.corner-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.corner-toggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary, #38bdf8);
+    cursor: pointer;
+}
+
+/* Comparación de perfiles subjetivos en H2H */
+.h2h-profile-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.h2h-profile-row {
+    display: grid;
+    grid-template-columns: 70px 1fr 70px;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-color, #2d333b);
+    font-size: 13px;
+}
+
+.h2h-profile-row:last-of-type {
+    border-bottom: none;
+}
+
+.h2h-profile-label {
+    text-align: center;
+    color: var(--text-main, #e6edf3);
+}
+
+.h2h-profile-val {
+    font-weight: 700;
+    text-align: center;
+}
+
+.h2h-profile-val.blue { color: #38bdf8; }
+.h2h-profile-val.red { color: #ef4444; }
+
+@media (max-width: 600px) {
+    .h2h-profile-row {
+        grid-template-columns: 54px 1fr 54px;
+        font-size: 12px;
+    }
+}
+
 
 
 

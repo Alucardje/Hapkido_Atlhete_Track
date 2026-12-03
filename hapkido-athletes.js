@@ -1282,7 +1282,13 @@ HapkidoApp.prototype.renderAthleteHistoryTable = function(athleteId) {
                     case 'DECISION': reason = 'por Decisión Arbitral'; break;
                 }
                 
-                detailCell = `${winLabel} ${reason} (${rec.combatDetails.stage})`;
+                // Alerta "al borde de KO técnico" (gap >= 10 pts) — solo historial, nunca en vivo
+                const combatGap = (rec.combatDetails.totalBlue || 0) - (rec.combatDetails.totalRed || 0);
+                const koBadge = Math.abs(combatGap) >= 10
+                    ? ` <span class="badge ${combatGap > 0 ? 'warning' : 'danger'}" title="Gap de ${combatGap} pts (≥10): al borde de KO técnico"><i class="fa-solid fa-triangle-exclamation"></i> KO técnico</span>`
+                    : '';
+
+                detailCell = `${winLabel} ${reason} (${rec.combatDetails.stage})${koBadge}`;
             } else {
                 typeCell = '<span class="badge warning">Ficha Fisiológica</span>';
                 const pd = rec.physicalDetails || {};
@@ -1469,18 +1475,25 @@ HapkidoApp.prototype.renderAthleteHistoryTable = function(athleteId) {
                             <th>Puntos Azul (${athleteBlue.name})</th>
                             <th>Puntos Rojo (${athleteRed.name})</th>
                             <th>Ganador Oficial</th>
+                            <th>Alerta KO (≥10 pts)</th>
                         </tr>
                     </thead>
                     <tbody>
-                        ${combatRecords.map(c => `
+                        ${combatRecords.map(c => {
+                            const gap = (c.combatDetails.totalBlue || 0) - (c.combatDetails.totalRed || 0);
+                            const koCell = Math.abs(gap) >= 10
+                                ? `<span class="badge ${gap > 0 ? 'warning' : 'danger'}"><i class="fa-solid fa-triangle-exclamation"></i> ${gap > 0 ? 'Azul dominó' : 'Rojo dominó'} (${gap > 0 ? '+' : ''}${gap})</span>`
+                                : '<span style="color: var(--text-muted);">—</span>';
+                            return `
                             <tr>
                                 <td>${c.date}</td>
                                 <td>${c.combatDetails.stage || 'Tope'}</td>
                                 <td><strong style="color: #38bdf8;">${c.combatDetails.totalBlue} Pts</strong></td>
                                 <td><strong style="color: #ef4444;">${c.combatDetails.totalRed} Pts</strong></td>
                                 <td><span class="badge ${c.combatDetails.winner === 'blue' ? 'primary' : 'danger'}">${c.combatDetails.winner === 'blue' ? athleteBlue.name : athleteRed.name}</span></td>
-                            </tr>
-                        `).join('')}
+                                <td>${koCell}</td>
+                            </tr>`;
+                        }).join('')}
                     </tbody>
                 </table>
             `;
@@ -1527,6 +1540,61 @@ HapkidoApp.prototype.renderAthleteHistoryTable = function(athleteId) {
                 </div>
             </div>
         `;
+
+        // ===== Fase 2: Comparación de perfiles subjetivos de combate (H2H) =====
+        const blueProfile = athleteBlue.combatProfile || null;
+        const redProfile = athleteRed.combatProfile || null;
+        const blueIdx = this.getCombatProfileIndex(athleteBlue);
+        const redIdx = this.getCombatProfileIndex(athleteRed);
+
+        const profileCompareRows = COMBAT_PROFILE_CATALOG.map(m => {
+            const bv = blueProfile && blueProfile.scores && typeof blueProfile.scores[m.id] === 'number' ? blueProfile.scores[m.id] : null;
+            const rv = redProfile && redProfile.scores && typeof redProfile.scores[m.id] === 'number' ? redProfile.scores[m.id] : null;
+            let mark = '';
+            if (bv != null && rv != null) {
+                if (bv - rv >= 2) mark = ' <span style="color: #38bdf8;" title="Ventaja Azul">◀</span>';
+                else if (rv - bv >= 2) mark = ' <span style="color: #ef4444;" title="Ventaja Rojo">▶</span>';
+            }
+            return `
+                <div class="h2h-profile-row">
+                    <div class="h2h-profile-val blue">${bv != null ? bv + '/10' : '—'}</div>
+                    <div class="h2h-profile-label">${this.escapeHTML(m.label)}${mark}</div>
+                    <div class="h2h-profile-val red">${rv != null ? rv + '/10' : '—'}</div>
+                </div>`;
+        }).join('');
+
+        const tacticalCard = document.getElementById('h2h-tactical-card');
+        let profileCard = document.getElementById('h2h-profile-card');
+        if (!profileCard && tacticalCard) {
+            profileCard = document.createElement('div');
+            profileCard.className = 'panel-card mt-20';
+            profileCard.id = 'h2h-profile-card';
+            tacticalCard.parentNode.insertBefore(profileCard, tacticalCard);
+        }
+        if (profileCard) {
+            profileCard.innerHTML = `
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-clipboard-user"></i> Perfil Subjetivo de Combate (Entrenador)</h3>
+                </div>
+                <div class="panel-body" id="h2h-profile-content">
+                    ${(blueIdx != null || redIdx != null) ? `
+                        <div class="h2h-profile-head">
+                            <span class="badge ${blueIdx != null ? 'primary' : 'neutral'}">${this.escapeHTML(athleteBlue.name)}: ${blueIdx != null ? blueIdx.toFixed(1) + '/10' : 'Sin perfil'}</span>
+                            <span class="badge ${redIdx != null ? 'danger' : 'neutral'}">${this.escapeHTML(athleteRed.name)}: ${redIdx != null ? redIdx.toFixed(1) + '/10' : 'Sin perfil'}</span>
+                        </div>
+                        ${profileCompareRows}
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">
+                            <i class="fa-solid fa-circle-info"></i> Evaluación subjetiva del entrenador (1-10). La flecha indica ventaja de 2+ puntos en una habilidad.
+                        </p>
+                    ` : `
+                        <div class="empty-list" style="padding: 12px;">
+                            <p>Ninguno de los dos atletas tiene perfil subjetivo de combate registrado.</p>
+                            <p style="font-size: 12px; color: var(--text-muted);">Regístralo desde el listado de atletas (entrenador) para comparar estilos aquí.</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
     };
 
     /**

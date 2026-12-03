@@ -531,7 +531,12 @@ HapkidoApp.prototype.startCombatScoring = function() {
                 if (typeof this.playBellSound === 'function') {
                     this.playBellSound();
                 }
-                alert("¡Tiempo finalizado!");
+                // Fase 2: al terminar el round se abre la captura exprés de esquina (descanso)
+                if (typeof this.openCornerExpress === 'function' && this.activeCombat) {
+                    this.openCornerExpress();
+                } else {
+                    alert("¡Tiempo finalizado!");
+                }
             }
         }, 1000);
     };

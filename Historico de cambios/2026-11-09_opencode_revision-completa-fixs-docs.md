@@ -61,16 +61,24 @@ El guardado incremental (línea 306-314) hace merge con la ficha existente, perm
 
 ---
 
-## 4. Decisión: Descarte del Analizador de Combate Fase 2
+## 4. Decisión: Descarte del Analizador de Combate Fase 2 (SUPERADA)
 
-**Decisión:** El analizador de combate Fase 2 **se descarta**.
+**⚠️ ACTUALIZACIÓN 2026-11-11:** Esta decisión fue **superada**. El usuario aclaró que lo descartado era el **analizador de video con IA** (que requería agente + servidor dedicado + 3 meses de entrenamiento + terabytes de video), NO el analizador determinista offline.
 
-**Motivo:** Requiere recursos adicionales (agente de IA, servidor dedicado) que exceden el alcance actual de la aplicación vanilla JS offline-first.
+**Fase 2 del analizador determinista (captura exprés, ficha de esquina, H2H profiles, KO flag) SÍ se implementó** — ver `2026-11-11_opencode_analizador-combate-fase2.md`.
 
-**Impacto:**
+---
+
+**Decisión original (2026-11-09):** El analizador de combate Fase 2 **se descarta**.
+
+**Motivo:** Requería recursos adicionales (agente de IA, servidor dedicado) que exceden el alcance actual de la aplicación vanilla JS offline-first.
+
+**Impacto (original):**
 - Fase 1 del analizador (`hapkido-analysis.js`) se mantiene como está (funcionalidad determinista sin dependencias externas)
 - Features pendientes de Fase 2 (captura de fatiga en descanso, ficha de esquina imprimible, comparativa subjetiva en H2H, flag "al borde de KO") **no se implementarán**
 - Los tests FLUJO 14 del analizador se marcan como N/A
+
+**Aclaración posterior:** El usuario confirmó que esta decisión aplicaba solo al enfoque de video+IA. El analizador determinista Fase 2 (100% offline) se implementó el 2026-11-11.
 
 ---
 
